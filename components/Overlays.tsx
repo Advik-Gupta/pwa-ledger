@@ -11,6 +11,7 @@ import { PaymentForm } from "./PaymentForm";
 import { PersonForm } from "./PersonForm";
 import { PersonSheet } from "./PersonSheet";
 import { RecurringSheet } from "./RecurringSheet";
+import { ScanSheet } from "./ScanSheet";
 import { SearchSheet } from "./SearchSheet";
 import { SettleSheet } from "./SettleSheet";
 import { WalletShow } from "./WalletShow";
@@ -46,6 +47,8 @@ function OverlayView({ entry, z }: { entry: OverlayEntry; z: number }) {
       return <RecurringSheet {...common} fromExpenseId={o.fromExpenseId} />;
     case "search":
       return <SearchSheet {...common} categoryId={o.categoryId} />;
+    case "scan":
+      return <ScanSheet {...common} />;
     default:
       return null;
   }
