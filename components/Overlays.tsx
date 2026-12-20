@@ -3,6 +3,11 @@
 import { AnimatePresence } from "motion/react";
 import { closeOverlay, ui, type OverlayEntry } from "@/lib/ui";
 import { AddSheet } from "./AddSheet";
+import { ArchiveSheet } from "./ArchiveSheet";
+import { CompareSheet } from "./CompareSheet";
+import { MonthSummary } from "./MonthSummary";
+import { MonthViewSheet } from "./MonthViewSheet";
+import { SettingsSheet } from "./SettingsSheet";
 import { BudgetsSheet } from "./BudgetsSheet";
 import { ExpenseSheet } from "./ExpenseSheet";
 import { GroupForm } from "./GroupForm";
@@ -49,6 +54,16 @@ function OverlayView({ entry, z }: { entry: OverlayEntry; z: number }) {
       return <SearchSheet {...common} categoryId={o.categoryId} />;
     case "scan":
       return <ScanSheet {...common} />;
+    case "settings":
+      return <SettingsSheet z={z} onClose={close} />;
+    case "archive":
+      return <ArchiveSheet z={z} onClose={close} />;
+    case "summary":
+      return <MonthSummary z={z} onClose={close} month={o.month} />;
+    case "monthView":
+      return <MonthViewSheet z={z} onClose={close} month={o.month} />;
+    case "compare":
+      return <CompareSheet z={z} onClose={close} />;
     default:
       return null;
   }

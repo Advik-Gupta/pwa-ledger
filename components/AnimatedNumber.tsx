@@ -24,7 +24,7 @@ export function AnimatedNumber({ value, className, format = formatINR, from = 0 
       duration: 0.9,
       ease: "power3.out",
       onUpdate: () => {
-        shown.current = Math.round(state.v);
+        shown.current = state.v === value ? value : Math.round(state.v / 100) * 100;
         el.textContent = format(shown.current);
       },
     });

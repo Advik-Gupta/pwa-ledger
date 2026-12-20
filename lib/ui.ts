@@ -40,10 +40,10 @@ type UIState = {
   tab: Tab;
   month: string | null;
   stack: OverlayEntry[];
-  locked: boolean;
+  unlocked: boolean;
 };
 
-export const ui = createStore<UIState>({ tab: "home", month: null, stack: [], locked: false });
+export const ui = createStore<UIState>({ tab: "home", month: null, stack: [], unlocked: false });
 
 let counter = 0;
 

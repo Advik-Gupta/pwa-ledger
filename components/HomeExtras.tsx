@@ -1,15 +1,89 @@
 "use client";
 
-import { useMemo } from "react";
+import { CloudDownload, Sparkles, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { closeMonth, isLastDayOfPeriod } from "@/lib/archive";
+import { exportBackup } from "@/lib/backup";
 import { useData } from "@/lib/data";
+import { daysBetween, monthName, periodKeyFor, toISO, todayISO } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
+import { shareFile } from "@/lib/share";
 import { byCategory } from "@/lib/stats";
 import type { Expense } from "@/lib/types";
 import { openOverlay } from "@/lib/ui";
 import { BudgetBar } from "./BudgetBar";
-import { Card } from "./ui";
+import { Card, cx } from "./ui";
 
-export function HomeExtras({ monthExpenses, total }: { month: string; monthExpenses: Expense[]; total: number }) {
+function Prompt({ icon, title, sub, onClick, onDismiss }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void; onDismiss?: () => void }) {
+  return (
+    <div className="relative mt-3">
+      <Card className={cx("flex items-center gap-3", onDismiss && "pr-14")} onClick={onClick}>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">{icon}</span>
+        <div className="min-w-0 flex-1">
+          <div className="text-[15px] font-medium">{title}</div>
+          <div className="text-[13px] text-muted">{sub}</div>
+        </div>
+      </Card>
+      {onDismiss && (
+        <button type="button" aria-label="Dismiss" onClick={onDismiss} className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-faint">
+          <X size={18} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function MonthPrompts({ month }: { month: string }) {
+  const { settings, archives, expenses } = useData();
+  const [hideBackup, setHideBackup] = useState(false);
+  const current = periodKeyFor(todayISO(), settings.monthStartDay);
+  const unseen = archives[0] && !archives[0].seen ? archives[0] : undefined;
+  const canClose = month === current && isLastDayOfPeriod(settings.monthStartDay) && !archives.some((a) => a.id === current);
+  const backupAge = daysBetween(toISO(new Date(settings.lastBackupAt ?? settings.installedAt)), todayISO());
+  const needsBackup = !hideBackup && expenses.length > 0 && backupAge > 14;
+
+  return (
+    <>
+      {unseen && (
+        <Prompt icon={<Sparkles size={18} />} title={`Your ${monthName(unseen.id)} recap`} sub="Tap to see how the month went" onClick={() => openOverlay({ kind: "summary", month: unseen.id })} />
+      )}
+      {!unseen && canClose && (
+        <Prompt
+          icon={<Sparkles size={18} />}
+          title={`Close ${monthName(current)}`}
+          sub="Last day of the month. See your recap now."
+          onClick={async () => {
+            await closeMonth(current, true);
+            openOverlay({ kind: "summary", month: current });
+          }}
+        />
+      )}
+      {needsBackup && (
+        <Prompt
+          icon={<CloudDownload size={18} />}
+          title="Time for a backup"
+          sub={settings.lastBackupAt ? `Last one was ${backupAge} days ago` : "Your data lives only on this phone"}
+          onClick={async () => {
+            const { blob, filename } = await exportBackup();
+            await shareFile(blob, filename);
+          }}
+          onDismiss={() => setHideBackup(true)}
+        />
+      )}
+    </>
+  );
+}
+
+export function HomeExtras({ month, monthExpenses, total }: { month: string; monthExpenses: Expense[]; total: number }) {
+  return (
+    <>
+      <MonthPrompts month={month} />
+      <BudgetCard monthExpenses={monthExpenses} total={total} />
+    </>
+  );
+}
+
+function BudgetCard({ monthExpenses, total }: { monthExpenses: Expense[]; total: number }) {
   const { budgets, categoryById } = useData();
   const overall = budgets.find((b) => b.categoryId === "overall");
   const perCategory = useMemo(() => {

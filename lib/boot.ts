@@ -1,3 +1,4 @@
+import { autoClose } from "./archive";
 import { db } from "./db";
 import { runRecurring } from "./recurring";
 
@@ -11,4 +12,5 @@ export async function boot(): Promise<void> {
   }
   await db.open();
   await runRecurring();
+  await autoClose();
 }

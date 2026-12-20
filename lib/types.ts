@@ -152,6 +152,7 @@ export type Settings = {
   monthStartDay: number;
   pinHash?: string;
   pinSalt?: string;
+  pinLength?: number;
   lockAfterMin: number;
   lastBackupAt?: number;
   lastCategoryId?: string;

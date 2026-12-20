@@ -2,9 +2,12 @@
 
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect } from "react";
+import { useData } from "@/lib/data";
+import { applyTheme } from "@/lib/theme";
 import { boot } from "@/lib/boot";
 import { DataProvider } from "@/lib/data";
 import { openOverlay, setTab, ui, type Tab } from "@/lib/ui";
+import { LockScreen } from "./LockScreen";
 import { Overlays } from "./Overlays";
 import { TabBar } from "./TabBar";
 import { Toaster } from "./Toaster";
@@ -53,6 +56,41 @@ function useLaunchAction() {
   }, []);
 }
 
+function useThemeSync() {
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const update = () => applyTheme();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+}
+
+function useAutoLock(enabled: boolean, afterMin: number) {
+  useEffect(() => {
+    if (!enabled) return;
+    let hiddenAt = 0;
+    const onChange = () => {
+      if (document.visibilityState === "hidden") hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt >= afterMin * 60000) ui.set({ unlocked: false });
+    };
+    document.addEventListener("visibilitychange", onChange);
+    return () => document.removeEventListener("visibilitychange", onChange);
+  }, [enabled, afterMin]);
+}
+
+function Gate() {
+  const { settings } = useData();
+  const unlocked = ui.use((s) => s.unlocked);
+  const locked = Boolean(settings.pinHash) && !unlocked;
+  useAutoLock(Boolean(settings.pinHash), settings.lockAfterMin);
+  return (
+    <>
+      <Shell />
+      <AnimatePresence>{locked && <LockScreen key="lock" />}</AnimatePresence>
+    </>
+  );
+}
+
 function Shell() {
   const tab = ui.use((s) => s.tab);
   const Screen = SCREENS[tab];
@@ -92,6 +130,7 @@ function BootFrame() {
 
 export function App() {
   useVisualViewport();
+  useThemeSync();
   useEffect(() => {
     boot();
   }, []);
@@ -101,7 +140,7 @@ export function App() {
       <div className="fixed inset-0 flex justify-center bg-bg">
         <div className="relative flex h-full w-full max-w-[430px] flex-col">
           <DataProvider fallback={<BootFrame />}>
-            <Shell />
+            <Gate />
           </DataProvider>
         </div>
       </div>
