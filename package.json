@@ -1,0 +1,44 @@
+{
+  "name": "money-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/copy-ocr.mjs && next dev",
+    "build": "node scripts/copy-ocr.mjs && next build && node scripts/build-sw.mjs",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "vitest run",
+    "postinstall": "node scripts/copy-ocr.mjs"
+  },
+  "dependencies": {
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
+    "geist": "^1.10.0",
+    "gsap": "^3.15.1",
+    "lucide-react": "^1.94.0",
+    "motion": "^15.0.3",
+    "next": "16.5.3",
+    "qrcode": "^1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "serwist": "^9.6.0",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@serwist/build": "^9.6.0",
+    "@serwist/cli": "^9.6.0",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "fake-indexeddb": "^6.2.9",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "vitest": "^4.1.12"
+  }
+}
