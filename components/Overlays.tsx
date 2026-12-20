@@ -6,9 +6,11 @@ import { AddSheet } from "./AddSheet";
 import { ExpenseSheet } from "./ExpenseSheet";
 import { GroupForm } from "./GroupForm";
 import { GroupSheet } from "./GroupSheet";
+import { PaymentForm } from "./PaymentForm";
 import { PersonForm } from "./PersonForm";
 import { PersonSheet } from "./PersonSheet";
 import { SettleSheet } from "./SettleSheet";
+import { WalletShow } from "./WalletShow";
 
 function OverlayView({ entry, z }: { entry: OverlayEntry; z: number }) {
   const close = () => closeOverlay(entry.key);
@@ -31,6 +33,10 @@ function OverlayView({ entry, z }: { entry: OverlayEntry; z: number }) {
       return <SettleSheet {...common} kind="settle" personId={o.personId} groupId={o.groupId} direction={o.direction} amountPaise={o.amountPaise} fromId={o.fromId} toId={o.toId} />;
     case "loan":
       return <SettleSheet {...common} kind="loan" personId={o.personId} direction="out" />;
+    case "paymentEdit":
+      return <PaymentForm {...common} editId={o.editId} />;
+    case "walletShow":
+      return <WalletShow {...common} index={o.index} />;
     default:
       return null;
   }
