@@ -20,7 +20,7 @@ export type Overlay =
   | { kind: "group"; id: string }
   | { kind: "newGroup"; editId?: string }
   | { kind: "newPerson"; editId?: string }
-  | { kind: "settle"; personId: string; groupId?: string; direction: "in" | "out"; amountPaise?: number }
+  | { kind: "settle"; personId?: string; groupId?: string; direction: "in" | "out"; amountPaise?: number; fromId?: string; toId?: string }
   | { kind: "loan"; personId?: string }
   | { kind: "scan" }
   | { kind: "settings" }

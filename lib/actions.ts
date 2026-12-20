@@ -43,8 +43,9 @@ export async function createPerson(name: string, extra: Partial<Person> = {}): P
   return person;
 }
 
-export async function saveSettlement(settlement: Settlement, label: string): Promise<void> {
-  await db.settlements.put(settlement);
+export async function recordSettlement(input: Omit<Settlement, "id" | "date" | "createdAt">, label: string): Promise<void> {
+  const settlement: Settlement = { ...input, id: uid(), date: todayISO(), createdAt: Date.now() };
+  await db.settlements.add(settlement);
   toast(label, () => db.settlements.delete(settlement.id));
 }
 

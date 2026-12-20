@@ -4,6 +4,11 @@ import { AnimatePresence } from "motion/react";
 import { closeOverlay, ui, type OverlayEntry } from "@/lib/ui";
 import { AddSheet } from "./AddSheet";
 import { ExpenseSheet } from "./ExpenseSheet";
+import { GroupForm } from "./GroupForm";
+import { GroupSheet } from "./GroupSheet";
+import { PersonForm } from "./PersonForm";
+import { PersonSheet } from "./PersonSheet";
+import { SettleSheet } from "./SettleSheet";
 
 function OverlayView({ entry, z }: { entry: OverlayEntry; z: number }) {
   const close = () => closeOverlay(entry.key);
@@ -14,6 +19,18 @@ function OverlayView({ entry, z }: { entry: OverlayEntry; z: number }) {
       return <AddSheet {...common} editId={o.editId} preset={o.preset} />;
     case "expense":
       return <ExpenseSheet {...common} id={o.id} />;
+    case "person":
+      return <PersonSheet {...common} id={o.id} />;
+    case "group":
+      return <GroupSheet {...common} id={o.id} />;
+    case "newPerson":
+      return <PersonForm {...common} editId={o.editId} />;
+    case "newGroup":
+      return <GroupForm {...common} editId={o.editId} />;
+    case "settle":
+      return <SettleSheet {...common} kind="settle" personId={o.personId} groupId={o.groupId} direction={o.direction} amountPaise={o.amountPaise} fromId={o.fromId} toId={o.toId} />;
+    case "loan":
+      return <SettleSheet {...common} kind="loan" personId={o.personId} direction="out" />;
     default:
       return null;
   }
