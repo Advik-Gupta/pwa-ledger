@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { runRecurring } from "./recurring";
 
 export async function boot(): Promise<void> {
   if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
@@ -9,4 +10,5 @@ export async function boot(): Promise<void> {
     if (!persisted) await navigator.storage.persist().catch(() => false);
   }
   await db.open();
+  await runRecurring();
 }

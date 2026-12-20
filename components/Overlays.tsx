@@ -3,12 +3,15 @@
 import { AnimatePresence } from "motion/react";
 import { closeOverlay, ui, type OverlayEntry } from "@/lib/ui";
 import { AddSheet } from "./AddSheet";
+import { BudgetsSheet } from "./BudgetsSheet";
 import { ExpenseSheet } from "./ExpenseSheet";
 import { GroupForm } from "./GroupForm";
 import { GroupSheet } from "./GroupSheet";
 import { PaymentForm } from "./PaymentForm";
 import { PersonForm } from "./PersonForm";
 import { PersonSheet } from "./PersonSheet";
+import { RecurringSheet } from "./RecurringSheet";
+import { SearchSheet } from "./SearchSheet";
 import { SettleSheet } from "./SettleSheet";
 import { WalletShow } from "./WalletShow";
 
@@ -37,6 +40,12 @@ function OverlayView({ entry, z }: { entry: OverlayEntry; z: number }) {
       return <PaymentForm {...common} editId={o.editId} />;
     case "walletShow":
       return <WalletShow {...common} index={o.index} />;
+    case "budgets":
+      return <BudgetsSheet {...common} />;
+    case "recurring":
+      return <RecurringSheet {...common} fromExpenseId={o.fromExpenseId} />;
+    case "search":
+      return <SearchSheet {...common} categoryId={o.categoryId} />;
     default:
       return null;
   }

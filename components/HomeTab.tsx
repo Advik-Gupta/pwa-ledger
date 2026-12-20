@@ -1,17 +1,18 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Plus, Receipt, ScanLine, Search, Settings } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Plus, Receipt, ScanLine, Search, Settings } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useData } from "@/lib/data";
-import { addDays, dayLabel, periodDays, periodKeyFor, periodLabel, shiftPeriod, todayISO } from "@/lib/dates";
+import { addDays, dayLabel, periodDays, periodLabel, shiftPeriod, todayISO } from "@/lib/dates";
 import { totals } from "@/lib/ledger";
 import { formatINR } from "@/lib/money";
 import { dailySeries, groupByDay, inPeriod, spent, spentUntilDay } from "@/lib/stats";
-import { openOverlay, setTab, ui } from "@/lib/ui";
+import { openOverlay, setTab } from "@/lib/ui";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { ExpenseRow } from "./ExpenseRow";
 import { HomeExtras } from "./HomeExtras";
+import { MonthSwitcher, useMonth } from "./MonthSwitcher";
 import { Sparkline } from "./Sparkline";
 import { Button, Card, Chip, Empty, IconButton, Money } from "./ui";
 
@@ -25,9 +26,7 @@ export function HomeTab() {
   const { expenses, settings, categoryById, balances } = useData();
   const startDay = settings.monthStartDay;
   const today = todayISO();
-  const currentKey = periodKeyFor(today, startDay);
-  const month = ui.use((s) => s.month) ?? currentKey;
-  const isCurrent = month === currentKey;
+  const { month, isCurrent } = useMonth();
 
   const monthExpenses = useMemo(() => inPeriod(expenses, month, startDay), [expenses, month, startDay]);
   const total = useMemo(() => spent(monthExpenses, categoryById), [monthExpenses, categoryById]);
@@ -50,23 +49,10 @@ export function HomeTab() {
   const grouped = useMemo(() => groupByDay(monthExpenses), [monthExpenses]);
   const diff = total - compare;
 
-  const goMonth = (delta: number) => {
-    const next = shiftPeriod(month, delta);
-    ui.set({ month: next > currentKey ? currentKey : next });
-  };
-
   return (
     <div className="px-4">
       <header className="flex items-center gap-1 pb-1 pt-4">
-        <IconButton label="Previous month" onClick={() => goMonth(-1)} className="bg-transparent">
-          <ChevronLeft size={22} />
-        </IconButton>
-        <button type="button" onClick={() => ui.set({ month: null })} className="h-11 px-1 text-[17px] font-semibold">
-          {periodLabel(month)}
-        </button>
-        <IconButton label="Next month" onClick={() => goMonth(1)} className={isCurrent ? "invisible bg-transparent" : "bg-transparent"}>
-          <ChevronRight size={22} />
-        </IconButton>
+        <MonthSwitcher />
         <div className="flex-1" />
         <IconButton label="Search" onClick={() => openOverlay({ kind: "search" })}>
           <Search size={20} />

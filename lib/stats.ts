@@ -55,3 +55,41 @@ export function groupByDay(expenses: Expense[]): [string, Expense[]][] {
   }
   return [...map];
 }
+
+export function weekdayTotals(expenses: Expense[], categoryById: Map<string, Category>): number[] {
+  const totals = [0, 0, 0, 0, 0, 0, 0];
+  for (const e of expenses) {
+    if (isIncome(e, categoryById)) continue;
+    const [y, m, d] = e.date.split("-").map(Number);
+    totals[(new Date(y, m - 1, d).getDay() + 6) % 7] += myShare(e);
+  }
+  return totals;
+}
+
+export function topTitles(expenses: Expense[], categoryById: Map<string, Category>, limit = 5): { title: string; paise: number; count: number }[] {
+  const map = new Map<string, { title: string; paise: number; count: number }>();
+  for (const e of expenses) {
+    if (isIncome(e, categoryById)) continue;
+    const title = e.title.trim() || categoryById.get(e.categoryId)?.name || "Other";
+    const k = title.toLowerCase();
+    const cur = map.get(k) ?? { title, paise: 0, count: 0 };
+    cur.paise += myShare(e);
+    cur.count += 1;
+    map.set(k, cur);
+  }
+  return [...map.values()].sort((a, b) => b.paise - a.paise).slice(0, limit);
+}
+
+export function topItems(expenses: Expense[], limit = 5): { name: string; paise: number }[] {
+  const map = new Map<string, { name: string; paise: number }>();
+  for (const e of expenses) {
+    for (const item of e.items ?? []) {
+      const k = item.name.trim().toLowerCase();
+      if (!k) continue;
+      const cur = map.get(k) ?? { name: item.name.trim(), paise: 0 };
+      cur.paise += item.pricePaise;
+      map.set(k, cur);
+    }
+  }
+  return [...map.values()].sort((a, b) => b.paise - a.paise).slice(0, limit);
+}
