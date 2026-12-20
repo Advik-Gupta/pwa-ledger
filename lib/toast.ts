@@ -1,6 +1,6 @@
 import { createStore } from "./store";
 
-export type Toast = { id: number; message: string; undo?: () => void | Promise<void> };
+export type Toast = { id: number; message: string; undo?: () => unknown };
 
 export const toasts = createStore<{ current: Toast | null }>({ current: null });
 

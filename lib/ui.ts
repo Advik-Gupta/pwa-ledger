@@ -25,7 +25,7 @@ export type Overlay =
   | { kind: "scan" }
   | { kind: "settings" }
   | { kind: "budgets" }
-  | { kind: "recurring" }
+  | { kind: "recurring"; fromExpenseId?: string }
   | { kind: "archive" }
   | { kind: "summary"; month: string }
   | { kind: "monthView"; month: string }
