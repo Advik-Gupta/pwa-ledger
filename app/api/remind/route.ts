@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/server/auth";
 import { pairId } from "@/lib/server/friends";
 import { handle, HttpError, readJson, str } from "@/lib/server/http";
 import { collections } from "@/lib/server/mongo";
+import { count } from "@/lib/server/usage";
 import { deliver } from "@/lib/server/notify";
 import { formatINR } from "@/lib/money";
 
@@ -19,7 +20,7 @@ export const POST = handle(async (request: Request) => {
   if (!f) throw new HttpError(403, "You can only remind friends");
   const last = f.reminded?.[me._id] ?? 0;
   if (Date.now() - last < COOLDOWN) throw new HttpError(429, "You already reminded them today");
-  await friendships.updateOne({ _id: f._id }, { $set: { [`reminded.${me._id}`]: Date.now() } });
+  await Promise.all([friendships.updateOne({ _id: f._id }, { $set: { [`reminded.${me._id}`]: Date.now() } }), count("reminders")]);
   await deliver([
     {
       userId,

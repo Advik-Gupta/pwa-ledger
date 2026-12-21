@@ -1,9 +1,11 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { DEFAULT_PREFS, type Me, type PublicUser } from "../sync-types";
 import { HttpError } from "./http";
 import type { UserDoc } from "./models";
 import { collections } from "./mongo";
+import { isAdmin, markSeen } from "./usage";
 
 const COOKIE = "pl_session";
 const SESSION_DAYS = 365;
@@ -68,6 +70,7 @@ export async function currentUser(): Promise<UserDoc | null> {
 export async function requireUser(): Promise<UserDoc> {
   const user = await currentUser();
   if (!user) throw new HttpError(401, "Please sign in again");
+  after(() => markSeen(user).catch(() => undefined));
   return user;
 }
 
@@ -76,5 +79,14 @@ export function publicUser(user: UserDoc): PublicUser {
 }
 
 export function meOf(user: UserDoc): Me {
-  return { ...publicUser(user), prefs: { ...DEFAULT_PREFS, ...user.prefs }, payIds: user.payIds ?? [] };
+  return {
+    ...publicUser(user),
+    prefs: { ...DEFAULT_PREFS, ...user.prefs },
+    payIds: user.payIds ?? [],
+    phone: user.phone,
+    email: user.email,
+    age: user.age,
+    findable: user.findable !== false,
+    admin: isAdmin(user),
+  };
 }

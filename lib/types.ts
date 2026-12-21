@@ -71,6 +71,7 @@ export type Group = {
   memberIds: string[];
   kind?: GroupKind;
   separate?: boolean;
+  simplify?: boolean;
   startDate?: string;
   endDate?: string;
   createdAt: number;

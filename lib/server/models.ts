@@ -12,7 +12,18 @@ export type UserDoc = {
   payIds: SharedPayId[];
   failedLogins?: number;
   lockedUntil?: number;
+  phone?: string;
+  email?: string;
+  age?: number;
+  findable?: boolean;
+  lastSeenAt?: number;
 };
+
+export type DailyDoc = { _id: string; day: string; userId: string; expiresAt: Date };
+
+export type CounterName = "signups" | "logins" | "syncs" | "pushes" | "reminders" | "contactImports";
+
+export type CounterDoc = { _id: string; day: string } & Partial<Record<CounterName, number>>;
 
 export type SessionDoc = { _id: string; userId: string; createdAt: number; expiresAt: Date };
 

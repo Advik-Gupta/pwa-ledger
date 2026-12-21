@@ -33,7 +33,9 @@ export type Overlay =
   | { kind: "search"; categoryId?: string }
   | { kind: "paymentEdit"; editId?: string }
   | { kind: "walletShow"; index: number }
-  | { kind: "account"; mode?: "login" | "signup" }
+  | { kind: "account"; mode?: "login" | "signup"; firstRun?: boolean }
+  | { kind: "contacts" }
+  | { kind: "profile" }
   | { kind: "friends"; query?: string }
   | { kind: "linkFriend"; userId: string }
   | { kind: "activity" };

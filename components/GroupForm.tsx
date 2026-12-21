@@ -26,6 +26,7 @@ export function GroupForm({ z, onClose, editId }: { z: number; onClose: () => vo
   const [emoji, setEmoji] = useState(existing?.emoji ?? EMOJIS[existing?.kind ?? "trip"][0]);
   const [members, setMembers] = useState<string[]>(existing?.memberIds ?? []);
   const [separate, setSeparate] = useState(existing?.separate ?? true);
+  const [simplify, setSimplify] = useState(existing?.simplify ?? true);
   const [startDate, setStartDate] = useState(existing?.startDate ?? (existing ? "" : todayISO()));
   const [endDate, setEndDate] = useState(existing?.endDate ?? "");
   const [tripMode, setTripMode] = useState(existing ? settings.activeTripId === existing.id : true);
@@ -44,6 +45,7 @@ export function GroupForm({ z, onClose, editId }: { z: number; onClose: () => vo
       memberIds: members,
       kind,
       separate,
+      simplify,
       startDate: isTrip && startDate ? startDate : undefined,
       endDate: isTrip && endDate ? endDate : undefined,
     };
@@ -119,6 +121,12 @@ export function GroupForm({ z, onClose, editId }: { z: number; onClose: () => vo
             sub="Shown in the group, not on Home or Insights"
             checked={separate}
             onChange={setSeparate}
+          />
+          <SwitchRow
+            title="Simplify debts"
+            sub="Settle with the fewest payments. You may pay someone you never split with directly."
+            checked={simplify}
+            onChange={setSimplify}
           />
           {kind === "trip" && (
             <SwitchRow title="Trip mode" sub="New expenses go into this trip by default" checked={tripMode} onChange={setTripMode} />

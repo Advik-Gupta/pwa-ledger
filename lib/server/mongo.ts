@@ -1,5 +1,5 @@
 import { MongoClient, type Db } from "mongodb";
-import type { ActivityDoc, FriendshipDoc, PushSubDoc, SessionDoc, StoredDoc, UserDoc } from "./models";
+import type { ActivityDoc, CounterDoc, DailyDoc, FriendshipDoc, PushSubDoc, SessionDoc, StoredDoc, UserDoc } from "./models";
 
 const cache = globalThis as unknown as { __ledgerDb?: Promise<Db> };
 
@@ -11,6 +11,10 @@ async function connect(): Promise<Db> {
   const db = client.db(process.env.MONGODB_DB ?? "ledger");
   await Promise.all([
     db.collection("users").createIndex({ username: 1 }, { unique: true }),
+    db.collection("users").createIndex({ phone: 1 }, { unique: true, partialFilterExpression: { phone: { $type: "string" } } }),
+    db.collection("users").createIndex({ createdAt: 1 }),
+    db.collection("daily").createIndex({ day: 1 }),
+    db.collection("daily").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     db.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     db.collection("docs").createIndex({ audience: 1, serverAt: 1, _id: 1 }),
     db.collection("friendships").createIndex({ users: 1 }),
@@ -38,5 +42,7 @@ export async function collections() {
     docs: db.collection<StoredDoc>("docs"),
     activity: db.collection<ActivityDoc>("activity"),
     pushSubs: db.collection<PushSubDoc>("pushSubs"),
+    daily: db.collection<DailyDoc>("daily"),
+    counters: db.collection<CounterDoc>("counters"),
   };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Search, Share2, UserPlus, X } from "lucide-react";
+import { BookUser, Check, Search, Share2, UserPlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { account } from "@/lib/account";
 import { api } from "@/lib/api";
@@ -140,6 +140,14 @@ export function FriendsSheet({ z, onClose, query: initialQuery }: { z: number; o
           </Button>
         </div>
 
+        <button type="button" onClick={() => openOverlay({ kind: "contacts" })} className="mt-3 flex w-full items-center gap-3 rounded-[20px] bg-accent-soft p-3 pl-4 text-left">
+          <BookUser size={20} className="text-accent" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-medium">Find friends from contacts</span>
+            <span className="block text-[12px] text-muted">See who already uses Pocket Ledger</span>
+          </span>
+        </button>
+
         <div className="relative mt-4">
           <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <input
@@ -148,7 +156,7 @@ export function FriendsSheet({ z, onClose, query: initialQuery }: { z: number; o
             onChange={(e) => setQuery(e.target.value)}
             autoCapitalize="none"
             autoCorrect="off"
-            placeholder="Search by username or name"
+            placeholder="Name, @username or mobile number"
             className={cx(inputClass, "pl-11")}
           />
           {query && (

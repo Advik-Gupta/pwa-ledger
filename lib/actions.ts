@@ -43,10 +43,11 @@ export async function createPerson(name: string, extra: Partial<Person> = {}): P
   return person;
 }
 
-export async function recordSettlement(input: Omit<Settlement, "id" | "date" | "createdAt">, label: string): Promise<void> {
-  const settlement: Settlement = { ...input, id: uid(), date: todayISO(), createdAt: Date.now() };
-  await db.settlements.add(settlement);
-  toast(label, () => db.settlements.delete(settlement.id));
+export async function recordSettlements(inputs: Omit<Settlement, "id" | "date" | "createdAt">[], label: string): Promise<void> {
+  const now = Date.now();
+  const list: Settlement[] = inputs.map((input, i) => ({ ...input, id: uid(), date: todayISO(), createdAt: now + i }));
+  await db.settlements.bulkAdd(list);
+  toast(label, () => db.settlements.bulkDelete(list.map((s) => s.id)));
 }
 
 export async function deleteSettlement(settlement: Settlement): Promise<void> {

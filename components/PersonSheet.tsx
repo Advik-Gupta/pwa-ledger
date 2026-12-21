@@ -24,7 +24,7 @@ import { Sheet } from "./Sheet";
 import { Avatar, Button, CategoryDot, cx, IconButton, spring } from "./ui";
 
 export function PersonSheet({ id, z, onClose }: { entryKey: string; id: string; z: number; onClose: () => void }) {
-  const { personById, balances, expenses, settlements, paymentIds, settings, categoryById, friendByUser, friends, people } = useData();
+  const { personById, balances, parts, groupById, expenses, settlements, paymentIds, settings, categoryById, friendByUser, friends, people } = useData();
   const user = account.use((s) => s.user);
   const person = personById.get(id);
   const friend = person?.userId ? friendByUser.get(person.userId) : undefined;
@@ -205,6 +205,38 @@ export function PersonSheet({ id, z, onClose }: { entryKey: string; id: string; 
             </a>
           </div>
         )}
+
+        {(() => {
+          const part = parts.get(id);
+          if (!part || part.groups.size === 0) return null;
+          const first = person.name.split(" ")[0];
+          const line = (v: number) => (v > 0 ? `${first} pays you ${formatINR(v)}` : `You pay ${first} ${formatINR(-v)}`);
+          return (
+            <div className="mt-3 rounded-[20px] bg-surface-2 p-4">
+              <div className="text-[15px] font-medium">How this adds up</div>
+              <div className="mt-2 space-y-1.5 text-[14px]">
+                {[...part.groups].map(([gid, v]) => {
+                  const g = groupById.get(gid);
+                  return (
+                    <button key={gid} type="button" onClick={() => openOverlay({ kind: "group", id: gid })} className="flex w-full items-center justify-between gap-3 text-left">
+                      <span className="min-w-0 truncate text-muted">
+                        {g?.emoji} {g?.name ?? "Group"}
+                      </span>
+                      <span className={cx("shrink-0 tabular", v > 0 ? "text-pos" : "text-neg")}>{line(v)}</span>
+                    </button>
+                  );
+                })}
+                {part.loose !== 0 && (
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-muted">Everything else</span>
+                    <span className={cx("tabular", part.loose > 0 ? "text-pos" : "text-neg")}>{line(part.loose)}</span>
+                  </div>
+                )}
+              </div>
+              <p className="mt-2 text-[12px] text-muted">Group debts are simplified so everyone settles in the fewest payments, so this can differ from the history below.</p>
+            </div>
+          );
+        })()}
 
         <div className="mt-6 flex items-center justify-between px-1 pb-2">
           <h3 className="text-[13px] font-medium uppercase tracking-wide text-muted">Shared history</h3>

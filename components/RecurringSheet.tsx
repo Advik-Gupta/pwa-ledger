@@ -66,7 +66,7 @@ export function RecurringSheet({ z, onClose, fromExpenseId }: { z: number; onClo
                         onSave={async (amount) => {
                           setEditing(undefined);
                           const participants = r.template.splits.map((x) => x.personId);
-                          const result = r.template.splitType === "none" ? buildSplits("none", amount, []) : buildSplits(r.template.splitType, amount, participants, r.template.splitInput);
+                          const result = r.template.splitType === "none" ? buildSplits("none", amount, []) : buildSplits(r.template.splitType, amount, participants, r.template.splitInput, r.template.paidBy);
                           if (result.error) {
                             toast("This split cannot be rescaled. Recreate it instead.");
                             return;

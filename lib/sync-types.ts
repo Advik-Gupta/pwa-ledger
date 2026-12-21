@@ -63,13 +63,25 @@ export type SharedPayId = { label: string; upiId: string; bankLabel: string };
 
 export type PublicUser = { userId: string; username: string; name: string; color: string };
 
-export type Me = PublicUser & { prefs: NotifyPrefs; payIds: SharedPayId[] };
+export type Me = PublicUser & {
+  prefs: NotifyPrefs;
+  payIds: SharedPayId[];
+  phone?: string;
+  email?: string;
+  age?: number;
+  findable: boolean;
+  admin: boolean;
+};
 
 export type FriendStatus = "accepted" | "incoming" | "outgoing";
 
 export type FriendInfo = PublicUser & { status: FriendStatus; payIds: SharedPayId[]; since: number; lastRemindedAt?: number };
 
 export type SearchResult = PublicUser & { status?: FriendStatus };
+
+export type ContactMatch = SearchResult & { phone: string };
+
+export type Availability = "ok" | "taken" | "invalid";
 
 export const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
 

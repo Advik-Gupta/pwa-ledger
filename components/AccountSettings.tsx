@@ -1,6 +1,7 @@
 "use client";
 
-import { LogOut, RefreshCw, Trash2, Users } from "lucide-react";
+import { BookUser, ChevronRight, LayoutDashboard, LogOut, RefreshCw, Trash2, UserRound, Users } from "lucide-react";
+import { formatPhone } from "@/lib/phone";
 import { useEffect, useState, type ReactNode } from "react";
 import { account, setUser } from "@/lib/account";
 import { api } from "@/lib/api";
@@ -43,7 +44,7 @@ export function AccountSection() {
       <Box title="Account">
         <div className="p-4">
           <p className="text-[15px] font-medium">Sync and split with friends</p>
-          <p className="mt-1 text-[13px] text-muted">Free and optional. Back up to the cloud, find friends by username and get notified when they add an expense with you.</p>
+          <p className="mt-1 text-[13px] text-muted">Free and optional. Back up to the cloud, find friends from your contacts and get notified when they add an expense with you.</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Button variant="primary" onClick={() => openOverlay({ kind: "account", mode: "signup" })}>
               Create account
@@ -61,7 +62,10 @@ export function AccountSection() {
         <Avatar name={user.name} color={user.color} size={44} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[16px] font-medium">{user.name}</div>
-          <div className="truncate text-[13px] text-muted">@{user.username}</div>
+          <div className="truncate text-[13px] text-muted">
+            @{user.username}
+            {user.phone ? ` · ${formatPhone(user.phone)}` : ""}
+          </div>
         </div>
       </div>
       <div className="flex items-center gap-3 px-4 py-3">
@@ -79,6 +83,19 @@ export function AccountSection() {
       <button type="button" onClick={() => openOverlay({ kind: "friends" })} className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-[15px]">
         <Users size={18} className="text-muted" /> Friends
       </button>
+      <button type="button" onClick={() => openOverlay({ kind: "contacts" })} className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-[15px]">
+        <BookUser size={18} className="text-muted" /> Find friends from contacts
+      </button>
+      <button type="button" onClick={() => openOverlay({ kind: "profile" })} className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-[15px]">
+        <UserRound size={18} className="text-muted" /> <span className="flex-1">Profile and password</span>
+        {!user.phone && <span className="text-[12px] text-warn">Add mobile</span>}
+      </button>
+      {user.admin && (
+        <a href="/admin" className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-[15px]">
+          <LayoutDashboard size={18} className="text-accent" /> <span className="flex-1">Admin dashboard</span>
+          <ChevronRight size={18} className="text-faint" />
+        </a>
+      )}
       <button
         type="button"
         onClick={async () => {

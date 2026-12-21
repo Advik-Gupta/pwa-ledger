@@ -50,9 +50,14 @@ function useLaunchAction() {
     const action = params.get("action");
     const open = params.get("open");
     const add = params.get("add");
-    if (!action && !open && !add) return;
+    const auth = params.get("auth");
+    if (!action && !open && !add && !auth) return;
     window.history.replaceState(null, "", "/");
     if (open) void handleOpen(open);
+    if (auth === "signup" || auth === "login") {
+      localStorage.setItem("auth-seen", "1");
+      if (!account.get().user) openOverlay({ kind: "account", mode: auth });
+    }
     if (add) {
       setTab("people");
       openOverlay(account.get().user ? { kind: "friends", query: add } : { kind: "account", mode: "signup" });
@@ -101,10 +106,24 @@ function Gate() {
   );
 }
 
+const launchedWithParams = typeof window !== "undefined" && window.location.search.length > 1;
+
+function useFirstRun() {
+  const { expenses, people } = useData();
+  const empty = expenses.length === 0 && people.length === 0;
+  useEffect(() => {
+    if (account.get().user || localStorage.getItem("auth-seen") || !empty) return;
+    if (launchedWithParams) return;
+    localStorage.setItem("auth-seen", "1");
+    openOverlay({ kind: "account", mode: "signup", firstRun: true });
+  }, [empty]);
+}
+
 function Shell() {
   const tab = ui.use((s) => s.tab);
   const Screen = SCREENS[tab];
   useLaunchAction();
+  useFirstRun();
   return (
     <>
       <div className="relative min-h-0 flex-1">

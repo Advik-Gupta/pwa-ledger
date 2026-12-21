@@ -248,7 +248,7 @@ async function afterSignIn(user: Me): Promise<void> {
   await syncNow();
 }
 
-export async function signIn(mode: "login" | "signup", input: { username: string; password: string; name?: string }): Promise<void> {
+export async function signIn(mode: "login" | "signup", input: Record<string, unknown>): Promise<void> {
   const user = await api<Me>(mode === "login" ? "/api/auth/login" : "/api/auth/signup", { body: input });
   await afterSignIn(user);
 }

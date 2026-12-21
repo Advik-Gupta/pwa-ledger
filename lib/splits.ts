@@ -3,16 +3,28 @@ import { ME, type Item, type Split, type SplitType } from "./types";
 
 export type SplitResult = { splits: Split[]; error?: string };
 
+function payerFirst(total: number, participants: string[], weights: number[], payer?: string): number[] {
+  const at = payer ? participants.indexOf(payer) : -1;
+  const safe = weights.map((w) => Math.max(0, w));
+  const sum = safe.reduce((a, b) => a + b, 0);
+  if (at < 0 || safe[at] <= 0 || sum <= 0 || total <= 0) return allocate(total, weights);
+  const out = safe.map((w) => Math.floor((total * w) / sum + 1e-9));
+  out[at] = 0;
+  out[at] = total - out.reduce((a, b) => a + b, 0);
+  return out;
+}
+
 export function buildSplits(
   type: SplitType,
   totalPaise: number,
   participants: string[],
   input: Record<string, number> = {},
+  payer?: string,
 ): SplitResult {
   if (type === "none") return { splits: [{ personId: ME, sharePaise: totalPaise }] };
   if (participants.length === 0) return { splits: [], error: "Pick at least one person" };
   if (type === "equal") {
-    const shares = allocate(totalPaise, participants.map(() => 1));
+    const shares = payerFirst(totalPaise, participants, participants.map(() => 1), payer);
     return { splits: participants.map((personId, i) => ({ personId, sharePaise: shares[i] })) };
   }
   if (type === "exact") {
@@ -25,13 +37,13 @@ export function buildSplits(
     const pcts = participants.map((p) => input[p] ?? 0);
     const sum = pcts.reduce((a, b) => a + b, 0);
     if (Math.abs(sum - 100) > 0.001) return { splits: [], error: `Percents add to ${+sum.toFixed(2)}, need 100` };
-    const shares = allocate(totalPaise, pcts);
+    const shares = payerFirst(totalPaise, participants, pcts, payer);
     return { splits: participants.map((personId, i) => ({ personId, sharePaise: shares[i] })).filter((s) => s.sharePaise !== 0) };
   }
   if (type === "shares") {
     const weights = participants.map((p) => input[p] ?? 0);
     if (weights.reduce((a, b) => a + b, 0) <= 0) return { splits: [], error: "Give someone a share" };
-    const shares = allocate(totalPaise, weights);
+    const shares = payerFirst(totalPaise, participants, weights, payer);
     return { splits: participants.map((personId, i) => ({ personId, sharePaise: shares[i] })).filter((s) => s.sharePaise !== 0) };
   }
   return { splits: [], error: "Itemized splits come from items" };

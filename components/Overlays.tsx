@@ -2,7 +2,9 @@
 
 import { AnimatePresence } from "motion/react";
 import { closeOverlay, ui, type OverlayEntry } from "@/lib/ui";
-import { AccountSheet } from "./AccountSheet";
+import { AuthScreen } from "./AuthScreen";
+import { ContactsSheet } from "./ContactsSheet";
+import { ProfileSheet } from "./ProfileSheet";
 import { ActivitySheet } from "./ActivitySheet";
 import { AddSheet } from "./AddSheet";
 import { FriendsSheet } from "./FriendsSheet";
@@ -69,7 +71,11 @@ function OverlayView({ entry, z }: { entry: OverlayEntry; z: number }) {
     case "compare":
       return <CompareSheet z={z} onClose={close} />;
     case "account":
-      return <AccountSheet z={z} onClose={close} mode={o.mode} />;
+      return <AuthScreen z={z} onClose={close} mode={o.mode} firstRun={o.firstRun} />;
+    case "contacts":
+      return <ContactsSheet z={z} onClose={close} />;
+    case "profile":
+      return <ProfileSheet z={z} onClose={close} />;
     case "friends":
       return <FriendsSheet z={z} onClose={close} query={o.query} />;
     case "linkFriend":

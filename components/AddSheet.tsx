@@ -71,8 +71,8 @@ export function AddSheet({ entryKey, z, onClose, editId, preset }: Props) {
   const splitResult = useMemo(() => {
     if (!splitting) return buildSplits("none", amount, []);
     if (locked && editing) return { splits: editing.splits };
-    return buildSplits(splitType, amount, participants, splitInput);
-  }, [splitting, splitType, amount, participants, splitInput, locked, editing]);
+    return buildSplits(splitType, amount, participants, splitInput, paidBy);
+  }, [splitting, splitType, amount, participants, splitInput, locked, editing, paidBy]);
 
   const onlyPayer = splitting && splitResult.splits.length > 0 && splitResult.splits.every((s) => s.personId === paidBy);
   const error = amount <= 0 ? "" : (splitResult.error ?? (onlyPayer ? "Add someone else to split with" : ""));

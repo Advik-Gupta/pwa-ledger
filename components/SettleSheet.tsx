@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { recordSettlement } from "@/lib/actions";
+import { recordSettlements } from "@/lib/actions";
 import { evaluate, fromPaise, pressKey } from "@/lib/calc";
 import { useData } from "@/lib/data";
+import { allocatePayment } from "@/lib/settle";
 import { formatINR } from "@/lib/money";
 import { ME, type SettlementKind } from "@/lib/types";
 import { Numpad } from "./Numpad";
@@ -26,7 +27,7 @@ type Props = {
 };
 
 export function SettleSheet({ z, onClose, personId, groupId, direction: initialDirection, amountPaise, kind, fromId, toId }: Props) {
-  const { people } = useData();
+  const { people, parts } = useData();
   const nameOf = usePersonName();
   const [expr, setExpr] = useState(fromPaise(amountPaise ?? 0));
   const [method, setMethod] = useState(kind === "settle" ? "UPI" : "");
@@ -42,9 +43,11 @@ export function SettleSheet({ z, onClose, personId, groupId, direction: initialD
   const save = async () => {
     if (!canSave || !from || !to) return;
     const text = [method, note.trim()].filter(Boolean).join(" · ");
-    await recordSettlement(
-      { fromId: from, toId: to, amountPaise: amount, note: text, groupId, kind },
-      kind === "loan" ? `Loan of ${formatINR(amount)} recorded` : `${nameOf(from)} paid ${nameOf(to)} ${formatINR(amount)}`,
+    const label = kind === "loan" ? `Loan of ${formatINR(amount)} recorded` : `${nameOf(from)} paid ${nameOf(to)} ${formatINR(amount)}`;
+    const pieces = kind === "settle" && !groupId && personId ? allocatePayment(amount, direction, parts.get(personId)) : [{ groupId, amountPaise: amount }];
+    await recordSettlements(
+      pieces.map((p) => ({ fromId: from, toId: to, amountPaise: p.amountPaise, note: text, groupId: p.groupId, kind })),
+      label,
     );
     onClose();
   };

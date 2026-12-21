@@ -3,6 +3,7 @@ import { sendNotification, setVapidDetails } from "web-push";
 import { DEFAULT_PREFS, type ActivityRef, type ActivityType, type NotifyPrefs } from "../sync-types";
 import type { UserDoc } from "./models";
 import { collections } from "./mongo";
+import { count } from "./usage";
 
 export type Notice = {
   userId: string;
@@ -39,16 +40,19 @@ export async function sendPush(userId: string, payload: { title: string; body: s
   if (!configure()) return;
   const { pushSubs } = await collections();
   const subs = await pushSubs.find({ userId }).toArray();
+  let sent = 0;
   await Promise.all(
     subs.map(async (sub) => {
       try {
         await sendNotification(sub.subscription, JSON.stringify(payload), { TTL: 86400, urgency: "normal" });
+        sent += 1;
       } catch (error) {
         const status = (error as { statusCode?: number }).statusCode;
         if (status === 404 || status === 410) await pushSubs.deleteOne({ _id: sub._id });
       }
     }),
   );
+  await count("pushes", sent);
 }
 
 export async function deliver(notices: Notice[]): Promise<void> {

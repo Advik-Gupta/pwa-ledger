@@ -38,4 +38,25 @@ describe("server helpers", () => {
     expect(balancesFor("a", list).balances.get("u:b")).toBe(20000);
     expect(balancesFor("a", list).balances.get("g:a:p1")).toBe(30000);
   });
+
+  it("uses the simplified trip plan in the weekly summary, the same from every side", () => {
+    const split = (paidBy: string, amountPaise: number) => ({
+      amountPaise,
+      paidBy,
+      groupId: "g1",
+      splits: ["u:a", "u:b", "u:c"].map((personId, i) => ({ personId, sharePaise: i === ["u:a", "u:b", "u:c"].indexOf(paidBy) ? amountPaise - 2 * Math.floor(amountPaise / 3) : Math.floor(amountPaise / 3) })),
+    });
+    const list = [doc("g1", "group", { name: "Goa" }), doc("x1", "expense", split("u:a", 90000)), doc("x2", "expense", split("u:b", 30000)), doc("x3", "expense", split("u:c", 10000))];
+    const a = balancesFor("a", list).balances;
+    const b = balancesFor("b", list).balances;
+    const c = balancesFor("c", list).balances;
+    expect(a.get("u:c")).toBe(33334);
+    expect(a.get("u:b")).toBe(13333);
+    expect(c.get("u:a")).toBe(-33334);
+    expect(b.get("u:a")).toBe(-13333);
+    expect(b.get("u:c")).toBeUndefined();
+    expect(c.get("u:b")).toBeUndefined();
+    const off = [doc("g1", "group", { name: "Goa", simplify: false }), ...list.slice(1)];
+    expect(balancesFor("c", off).balances.get("u:b")).toBe(-6667);
+  });
 });

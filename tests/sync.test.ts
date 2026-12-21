@@ -15,7 +15,7 @@ const { setUser } = await import("@/lib/account");
 const { db } = await import("@/lib/db");
 const { applyRemote, installSyncHooks, pendingCount } = await import("@/lib/sync");
 
-const me = { userId: "u-me", username: "me", name: "Me", color: "#ccc", prefs: { expenses: true, payments: true, reminders: true, friends: true, weekly: true, quiet: true }, payIds: [] };
+const me = { userId: "u-me", username: "me", name: "Me", color: "#ccc", prefs: { expenses: true, payments: true, reminders: true, friends: true, weekly: true, quiet: true }, payIds: [], findable: true, admin: false };
 
 describe("sync hooks", () => {
   beforeAll(async () => {
