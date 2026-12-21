@@ -1,8 +1,36 @@
 # Pocket Ledger
 
-A phone-first, offline-first money tracker PWA for INR. Personal spending, Splitwise-style splits with friends, trip groups, a UPI wallet and an on-device bill scanner. Everything works without an account and without a network. Signing in is optional: it backs your data up to MongoDB, lets you add friends by username so shared expenses show up on their phones, and turns on push notifications.
+A free money app for you and your friends. Split trips and bills, settle up in the fewest payments, scan restaurant bills, and track your own spending, all in one phone-first app that keeps working offline. Made for INR and UPI.
 
-## Develop
+<p>
+  <img src="public/landing/home.webp" width="200" alt="Home" />
+  <img src="public/landing/settle.webp" width="200" alt="Settle up plan" />
+  <img src="public/landing/people.webp" width="200" alt="People" />
+  <img src="public/landing/trip.webp" width="200" alt="Trip summary" />
+</p>
+
+## Features
+
+- **Split any way.** Equal, shares, percent, exact amounts, or item by item from a scanned bill. Odd paise stay with the payer, so nobody owes ₹0.01.
+- **Smart settle up.** For every group, the app works out the fewest payments that clear everyone, and shows what each person paid, their share and what is left.
+- **Trips.** Trip mode files new expenses under the trip, and a trip can be kept out of your monthly spending. Summaries by day, person and category.
+- **Friends.** Sign up with your mobile number, then find friends by name, username, number or from your phone's contacts. Shared expenses appear on their phone too.
+- **Notifications that are not annoying.** Expense, payment, reminder, friend and weekly alerts can each be turned off. Quiet hours at night, at most one reminder a day per friend, and bursts are bundled.
+- **UPI built in.** Friends see your UPI QR with the amount filled in and can pay from any UPI app.
+- **Bill scanner.** Reads the bill on your phone, even offline, and splits GST and service charge fairly.
+- **Your own money.** Budgets, insights, recurring bills, a monthly recap, CSV export and backups.
+- **Offline and private.** Everything works in airplane mode and syncs later. PIN lock, no ads, and an account is optional.
+- **Admin dashboard.** Signups, active users, syncs, notifications and database storage, visible only to the admin number.
+
+## How settling up works
+
+Each person's balance in a group is what they paid, minus their share, plus what they have paid back, minus what they received. The app then finds groups of people whose balances cancel out and settles each group inside itself, which gives the fewest payments possible (exact for up to 16 people with a balance, a close greedy plan above that). If C owes B and B owes A, C simply pays A. Every phone computes the same plan from the same data, so everyone sees the same instructions. You can turn this off per group to pay people back directly.
+
+## Built with
+
+Next.js 16 and React 19, Tailwind CSS 4, Motion, Dexie (IndexedDB) on the phone, MongoDB on the server, Web Push for notifications, Serwist for the offline service worker and Tesseract.js for on-device bill reading. Money is stored as whole paise everywhere.
+
+## Run it
 
 ```bash
 npm install
@@ -10,81 +38,33 @@ npm run dev
 npm test
 ```
 
-Create `.env.local` with:
+Create `.env.local`:
 
 ```
-MONGODB_URI=mongodb+srv://USER:PASSWORD@cluster0.example.mongodb.net/
+MONGODB_URI=mongodb+srv://USER:PASSWORD@cluster.mongodb.net/
 MONGODB_DB=ledger
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=...
 VAPID_PRIVATE_KEY=...
 VAPID_SUBJECT=mailto:you@example.com
 CRON_SECRET=any-long-random-string
+ADMIN_PHONE=9876543210
 ```
 
-Generate the VAPID pair with `npx web-push generate-vapid-keys`. Without `MONGODB_URI` the app still runs, only accounts are unavailable.
+Generate the push keys with `npx web-push generate-vapid-keys`. Without `MONGODB_URI` the app still works on its own, just without accounts. `ADMIN_PHONE` is the mobile number whose account can open `/admin`. `MONGODB_STORAGE_LIMIT_MB` (default 512) sets the storage bar on the admin page.
 
-`npm run build` builds the app and the service worker at `/serwist/sw.js`, which precaches the whole app including the OCR engine, language data and fonts. `npm start` serves it.
-
-## Decisions
-
-- Money is integer paise everywhere. `allocate` in `lib/money.ts` splits any total by weights and hands leftover paise out one at a time, so every split sums exactly to the total.
-- Splits always include an entry for every participant, including me. A personal expense is a split of type `none` with a single entry for me, so "my share" and all balance maths work the same way for every expense.
-- Loans and settlements share one table. A record from A to B means A handed B money. A settlement and a loan only differ in a `kind` label used for display, so all balance maths reads from one ledger: expenses plus settlements.
-- Balances are never stored. `lib/ledger.ts` derives them from scratch every time.
-- Simplify debts is the greedy largest-creditor/largest-debtor match. It needs at most n-1 transfers.
-- Dates are stored as local `YYYY-MM-DD` strings. The month start day is limited to 1 through 28 so every month has that day.
-- The service worker source is `sw.ts`, served by `@serwist/turbopack` from the route `app/serwist/[path]/route.ts`. The home page is still prerendered and precached with a fresh revision each build. API routes are never cached.
-- The phone is the source of truth. Dexie hooks mark every local change as pending, `lib/sync.ts` pushes pending records and pulls newer ones every minute, when the app comes back to the foreground and when the network returns. If a record is edited on the phone while a remote copy arrives, the local edit wins and is pushed next.
-- Expenses, settlements and groups are shared records. Inside them people are refs: `u:<userId>` for app users and `g:<ownerId>:<personId>` for people who are not on the app. Each friend's phone maps refs to its own people, so everyone sees the expense from their side. People, categories, budgets, recurring rules, payment IDs and settings are private records only you can read. The PIN, lock timer and QR images never leave the phone.
-- The server checks every shared record: you can only include yourself, accepted friends and members of the record's group, and only edit records you are already part of. Removed members get the removal so it disappears for them too.
-- Accounts are a username and password. Passwords use scrypt. The session is an httpOnly cookie whose hash is stored in Mongo, and logins lock for 15 minutes after 10 failures.
-- Notifications are web push with VAPID. Each type (expenses, payments, reminders, friend requests, weekly summary) can be turned off, and quiet hours (10 pm to 8 am IST) hold everything except reminders a friend sends on purpose. Several expenses from the same friend within 30 minutes collapse into one notification. Reminders can be sent to the same friend once every 20 hours. The activity feed keeps everything for 90 days whether or not a push went out.
-- Trip groups have dates and can be kept out of monthly spending. Their expenses still count in balances, but Home, Insights, Budgets and month close only use everyday spending. Trip mode makes new expenses land in the trip by default.
-- Friends see the UPI IDs you mark "Show to friends", so they can pay you from your QR straight from your profile.
-- Tesseract's worker, the LSTM cores and `eng.traineddata.gz` (best_int) are copied into `public/ocr` by `scripts/copy-ocr.mjs` on install and build. They are precached but only loaded when the scanner opens.
-- Icons and iOS splash screens are generated by `scripts/icons.mjs` with sharp and committed.
-- Geist is loaded from the `geist` package through `next/font/local`, so there are no font requests at runtime.
-- The app is a single static route. Tabs and sheets live in a small in-memory store (`lib/store.ts`, `lib/ui.ts`) instead of URL routes, so navigation is instant and there is only one HTML file to precache.
-- Framer Motion is used through its current package name, `motion`.
-- jscanify is not used. It needs OpenCV.js, which is about 8 MB and slow to start on a phone. `lib/scan.ts` does the same job by hand: Otsu threshold, largest bright region, corner detection, a perspective warp, then an adaptive threshold, denoise and deskew before OCR. You can always drag the corners yourself.
-- Receipt parsing is plain heuristics in `lib/receipt.ts`. It looks for item lines, quantities, rates and the summary keywords used on Indian bills (CGST, SGST, service charge, round off, grand total). When the items do not add up, it retries flagged lines as qty × rate. The review screen always shows whether the items match the bill total.
-- Itemized splits: each item has per-person weights, so a dish can be split evenly or by units. Items nobody is assigned to are shared by everyone. Tax and charges are spread in proportion to each person's subtotal, or evenly if you prefer.
-- Month close is a snapshot. Past months are archived automatically when the app opens. On the last day of the month you can close it early and watch the recap. Balances with people are never reset, they carry over.
-- The theme choice is kept in `localStorage`, so the page can be coloured correctly before React or IndexedDB loads. Everything else is in IndexedDB.
-- The PIN is hashed with PBKDF2-SHA256, 210,000 rounds and a random salt. It is a privacy screen, not encryption, because web apps on iOS cannot use Face ID. Backups are plain JSON with receipt images inlined as data URLs.
-- Home screen shortcuts (Add, Scan, Wallet) are declared in the manifest and handled through `?action=`. Android shows them. iOS ignores manifest shortcuts, so on iPhone use the long press on the + button instead.
-- iOS can evict web app storage when a site is not installed. The app asks for persistent storage and reminds you to back up every two weeks.
+The landing page lives at `/welcome`. First-time visitors in a browser are sent there, while the installed app always opens straight into the ledger.
 
 ## Deploy
 
-The app needs a Node host now, because accounts and sync run as API routes. HTTPS is required for the service worker, push and the camera.
+**Vercel:** import the repo, add the variables above, and allow `0.0.0.0/0` in Atlas Network Access. `vercel.json` runs the weekly summary every Sunday morning.
 
-### Vercel
-
-1. Import the GitHub repo in Vercel. The defaults are fine.
-2. Add the six variables from `.env.local` under Settings, Environment Variables.
-3. In MongoDB Atlas, Network Access, allow `0.0.0.0/0`, since Vercel has no fixed IP.
-4. Deploy. `vercel.json` schedules the weekly summary every Sunday morning and Vercel sends `CRON_SECRET` with it.
-
-### Your own server
-
-```bash
-npm ci
-npm run build
-PORT=3000 npm start
-```
-
-Put it behind nginx or Caddy with HTTPS, keep it running with systemd or pm2, add the server's IP to Atlas Network Access, and call the weekly summary from cron:
+**Your own server:** `npm ci && npm run build && npm start` behind HTTPS, add the server's IP to Atlas, and call the weekly summary from cron:
 
 ```
-0 5 * * 0 curl -s -H "Authorization: Bearer $CRON_SECRET" https://ledger.example.com/api/cron/weekly
+0 5 * * 0 curl -s -H "Authorization: Bearer $CRON_SECRET" https://your.domain/api/cron/weekly
 ```
 
-## Install on iPhone
+## Install on a phone
 
-1. Open the site in Safari (not Chrome or an in-app browser).
-2. Wait a few seconds on the first visit so the app finishes downloading for offline use.
-3. Tap the Share button, scroll down, tap Add to Home Screen, then Add.
-4. Open Pocket Ledger from the home screen. It runs full screen and works in airplane mode, including the bill scanner.
-5. To check: turn on airplane mode, force quit the app, open it again.
-6. Notifications on iPhone need iOS 16.4 or later and only work from the Home Screen app. Open Settings, Notifications inside the app and turn them on there.
+- **iPhone:** open the site in Safari, tap Share, then Add to Home Screen. Notifications need iOS 16.4 or later and only work from the Home Screen app.
+- **Android:** open in Chrome and tap Install app.

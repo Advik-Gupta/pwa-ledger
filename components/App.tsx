@@ -51,7 +51,7 @@ function useLaunchAction() {
     const open = params.get("open");
     const add = params.get("add");
     const auth = params.get("auth");
-    if (!action && !open && !add && !auth) return;
+    if (!action && !open && !add && !auth && !params.has("local")) return;
     window.history.replaceState(null, "", "/");
     if (open) void handleOpen(open);
     if (auth === "signup" || auth === "login") {
@@ -161,6 +161,7 @@ export function App() {
   useVisualViewport();
   useThemeSync();
   useEffect(() => {
+    localStorage.setItem("visited", "1");
     boot();
   }, []);
 

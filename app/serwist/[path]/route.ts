@@ -7,6 +7,6 @@ export const { dynamic, dynamicParams, revalidate, generateStaticParams, GET } =
   useNativeEsbuild: true,
   additionalPrecacheEntries: [{ url: "/", revision }],
   globPatterns: [".next/static/**/*.{js,css,html,ico,png,svg,webp,woff2,json,webmanifest}", "public/**/*"],
-  globIgnores: ["public/splash/**"],
+  globIgnores: ["public/splash/**", "public/landing/**"],
   maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
 });
