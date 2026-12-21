@@ -1,4 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
+import { PERSON_COLORS } from "./db-colors";
+import type { Activity, FriendInfo } from "./sync-types";
 import type {
   Budget,
   Category,
@@ -25,6 +27,8 @@ export const db = new Dexie("pocket-ledger") as Dexie & {
   monthArchives: EntityTable<MonthArchive, "id">;
   images: EntityTable<ImageRecord, "id">;
   settings: EntityTable<Settings, "id">;
+  activity: EntityTable<Activity, "id">;
+  friends: EntityTable<FriendInfo, "userId">;
 };
 
 db.version(1).stores({
@@ -39,6 +43,12 @@ db.version(1).stores({
   monthArchives: "id",
   images: "id",
   settings: "id",
+});
+
+db.version(2).stores({
+  people: "id, createdAt, userId",
+  activity: "id, createdAt",
+  friends: "userId",
 });
 
 export const SEED_CATEGORIES: Category[] = [
@@ -81,11 +91,12 @@ db.on("populate", (tx) => {
   tx.table("settings").add(defaultSettings());
 });
 
+export { PERSON_COLORS };
+
 export function uid(): string {
   return crypto.randomUUID();
 }
 
-export const PERSON_COLORS = ["#E0A899", "#9DBFD6", "#B9D3A0", "#D3B5DE", "#E6CD95", "#9FD1C7", "#E3AFC4", "#B4B0E0", "#C9BBA4"];
 
 export function pickColor(index: number): string {
   return PERSON_COLORS[index % PERSON_COLORS.length];

@@ -29,6 +29,7 @@ export type Expense = {
   items?: Item[];
   chargesEqual?: boolean;
   recurringId?: string;
+  addedBy?: string;
   createdAt: number;
   updatedAt: number;
 };
@@ -53,15 +54,25 @@ export type Person = {
   color: string;
   upiId?: string;
   phone?: string;
+  userId?: string;
+  username?: string;
+  ref?: string;
+  guest?: boolean;
   createdAt: number;
   archived: boolean;
 };
+
+export type GroupKind = "trip" | "home" | "other";
 
 export type Group = {
   id: string;
   name: string;
   emoji: string;
   memberIds: string[];
+  kind?: GroupKind;
+  separate?: boolean;
+  startDate?: string;
+  endDate?: string;
   createdAt: number;
   archived: boolean;
 };
@@ -84,6 +95,7 @@ export type PaymentId = {
   bankLabel: string;
   qrImageBlob?: Blob;
   isDefault: boolean;
+  shared?: boolean;
   sortOrder: number;
 };
 
@@ -161,5 +173,6 @@ export type Settings = {
   myName?: string;
   templates: QuickTemplate[];
   hintDismissed?: boolean;
+  activeTripId?: string;
   installedAt: number;
 };

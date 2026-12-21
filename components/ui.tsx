@@ -215,3 +215,31 @@ export function ScreenHeader({ title, right, sub }: { title: ReactNode; right?: 
     </header>
   );
 }
+
+export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cx("relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors disabled:opacity-40", checked ? "bg-pos" : "bg-line")}
+    >
+      <motion.span layout transition={spring} className="absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow" style={{ left: checked ? 22 : 2 }} />
+    </button>
+  );
+}
+
+export function SwitchRow({ title, sub, checked, onChange, disabled }: { title: string; sub?: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <div className="flex min-h-14 items-center gap-3 px-4 py-2.5">
+      <div className="min-w-0 flex-1">
+        <div className="text-[15px]">{title}</div>
+        {sub && <div className="text-[13px] text-muted">{sub}</div>}
+      </div>
+      <Toggle checked={checked} onChange={onChange} label={title} disabled={disabled} />
+    </div>
+  );
+}

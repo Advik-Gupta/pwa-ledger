@@ -32,7 +32,11 @@ export type Overlay =
   | { kind: "compare" }
   | { kind: "search"; categoryId?: string }
   | { kind: "paymentEdit"; editId?: string }
-  | { kind: "walletShow"; index: number };
+  | { kind: "walletShow"; index: number }
+  | { kind: "account"; mode?: "login" | "signup" }
+  | { kind: "friends"; query?: string }
+  | { kind: "linkFriend"; userId: string }
+  | { kind: "activity" };
 
 export type OverlayEntry = { key: string; overlay: Overlay };
 

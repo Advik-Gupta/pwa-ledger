@@ -10,14 +10,14 @@ import { Sheet } from "./Sheet";
 import { Chip, CategoryDot, cx } from "./ui";
 
 export function CompareSheet({ z, onClose }: { z: number; onClose: () => void }) {
-  const { archives, expenses, settlements, categories, budgets, settings, categoryById } = useData();
+  const { archives, expenses, settlements, categories, budgets, settings, categoryById, groups } = useData();
   const current = periodKeyFor(todayISO(), settings.monthStartDay);
   const months = useMemo(() => [current, ...archives.map((a) => a.id).filter((id) => id !== current)], [archives, current]);
   const [a, setA] = useState(months[1] ?? months[0]);
   const [b, setB] = useState(months[0]);
 
   const snap = (key: string): MonthSnapshot =>
-    archives.find((x) => x.id === key)?.snapshot ?? buildSnapshot(key, settings.monthStartDay, expenses, settlements, categories, budgets);
+    archives.find((x) => x.id === key)?.snapshot ?? buildSnapshot(key, settings.monthStartDay, expenses, settlements, categories, budgets, new Set(groups.filter((g) => g.separate).map((g) => g.id)));
   const sa = snap(a);
   const sb = snap(b);
   const ids = [...new Set([...sa.categories.map((c) => c.categoryId), ...sb.categories.map((c) => c.categoryId)])];

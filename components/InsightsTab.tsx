@@ -16,7 +16,7 @@ import { Card, CategoryDot, Empty, IconButton, Money, SectionTitle, cx, spring }
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 export function InsightsTab() {
-  const { expenses, settings, categoryById } = useData();
+  const { everyday: expenses, settings, categoryById } = useData();
   const startDay = settings.monthStartDay;
   const { month } = useMonth();
   const [selected, setSelected] = useState<string>();

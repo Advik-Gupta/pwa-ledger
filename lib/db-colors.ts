@@ -1,0 +1,1 @@
+export const PERSON_COLORS = ["#E0A899", "#9DBFD6", "#B9D3A0", "#D3B5DE", "#E6CD95", "#9FD1C7", "#E3AFC4", "#B4B0E0", "#C9BBA4"];

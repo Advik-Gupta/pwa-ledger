@@ -17,10 +17,12 @@ export function buildSnapshot(
   settlements: Settlement[],
   categories: Category[],
   budgets: Budget[],
+  separateGroups: Set<string> = new Set(),
 ): MonthSnapshot {
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   const { start, end } = periodRange(key, startDay);
-  const list = inPeriod(expenses, key, startDay);
+  const spending = separateGroups.size ? expenses.filter((e) => !e.groupId || !separateGroups.has(e.groupId)) : expenses;
+  const list = inPeriod(spending, key, startDay);
   const days = periodDays(key, startDay);
   const daily = dailySeries(list, days, categoryById);
   const categoryTotals = byCategory(list, categoryById);
@@ -36,7 +38,7 @@ export function buildSnapshot(
     periodEnd: end,
     spentPaise,
     incomePaise: income(list, categoryById),
-    previousSpentPaise: spent(inPeriod(expenses, shiftPeriod(key, -1), startDay), categoryById),
+    previousSpentPaise: spent(inPeriod(spending, shiftPeriod(key, -1), startDay), categoryById),
     count: list.length,
     categories: categoryTotals,
     topTitles: topTitles(list, categoryById, 5),
@@ -63,19 +65,20 @@ function endOfPeriodMs(end: string): number {
 }
 
 export async function closeMonth(key: string, seen: boolean): Promise<MonthArchive> {
-  const [settings, expenses, settlements, categories, budgets, existing] = await Promise.all([
+  const [settings, expenses, settlements, categories, budgets, existing, groups] = await Promise.all([
     getSettings(),
     db.expenses.toArray(),
     db.settlements.toArray(),
     db.categories.toArray(),
     db.budgets.toArray(),
     db.monthArchives.get(key),
+    db.groups.toArray(),
   ]);
   const archive: MonthArchive = {
     id: key,
     closedAt: Date.now(),
     seen: existing?.seen || seen,
-    snapshot: buildSnapshot(key, settings.monthStartDay, expenses, settlements, categories, budgets),
+    snapshot: buildSnapshot(key, settings.monthStartDay, expenses, settlements, categories, budgets, new Set(groups.filter((g) => g.separate).map((g) => g.id))),
   };
   await db.monthArchives.put(archive);
   return archive;

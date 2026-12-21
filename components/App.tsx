@@ -4,7 +4,9 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect } from "react";
 import { useData } from "@/lib/data";
 import { applyTheme } from "@/lib/theme";
+import { account } from "@/lib/account";
 import { boot } from "@/lib/boot";
+import { handleOpen } from "@/lib/open";
 import { DataProvider } from "@/lib/data";
 import { openOverlay, setTab, ui, type Tab } from "@/lib/ui";
 import { LockScreen } from "./LockScreen";
@@ -44,9 +46,17 @@ function useVisualViewport() {
 
 function useLaunchAction() {
   useEffect(() => {
-    const action = new URLSearchParams(window.location.search).get("action");
-    if (!action) return;
+    const params = new URLSearchParams(window.location.search);
+    const action = params.get("action");
+    const open = params.get("open");
+    const add = params.get("add");
+    if (!action && !open && !add) return;
     window.history.replaceState(null, "", "/");
+    if (open) void handleOpen(open);
+    if (add) {
+      setTab("people");
+      openOverlay(account.get().user ? { kind: "friends", query: add } : { kind: "account", mode: "signup" });
+    }
     if (action === "add") openOverlay({ kind: "add" });
     if (action === "scan") openOverlay({ kind: "scan" });
     if (action === "wallet") {

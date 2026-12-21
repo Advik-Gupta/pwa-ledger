@@ -34,7 +34,7 @@ function LimitInput({ categoryId, current }: { categoryId: string; current?: num
 }
 
 export function BudgetsSheet({ z, onClose }: { z: number; onClose: () => void }) {
-  const { budgets, categories, expenses, settings, categoryById } = useData();
+  const { budgets, categories, everyday: expenses, settings, categoryById } = useData();
   const { month } = useMonth();
   const monthExpenses = useMemo(() => inPeriod(expenses, month, settings.monthStartDay), [expenses, month, settings.monthStartDay]);
   const total = spent(monthExpenses, categoryById);

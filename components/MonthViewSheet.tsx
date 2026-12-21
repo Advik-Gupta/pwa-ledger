@@ -18,7 +18,7 @@ import { Sheet } from "./Sheet";
 import { Button, CategoryDot, Money, SectionTitle } from "./ui";
 
 export function MonthViewSheet({ month, z, onClose }: { month: string; z: number; onClose: () => void }) {
-  const { archives, expenses, settings, categoryById } = useData();
+  const { archives, everyday: expenses, settings, categoryById } = useData();
   const nameOf = usePersonName();
   const archive = archives.find((a) => a.id === month);
   const list = useMemo(() => inPeriod(expenses, month, settings.monthStartDay), [expenses, month, settings.monthStartDay]);

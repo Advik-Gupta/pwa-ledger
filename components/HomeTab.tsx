@@ -23,7 +23,7 @@ export function HomeTab() {
   useEffect(() => {
     revealed = true;
   }, []);
-  const { expenses, settings, categoryById, balances } = useData();
+  const { everyday: expenses, settings, categoryById, balances } = useData();
   const startDay = settings.monthStartDay;
   const today = todayISO();
   const { month, isCurrent } = useMonth();

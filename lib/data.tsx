@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { db, defaultSettings } from "./db";
 import { personBalances } from "./ledger";
+import type { Activity, FriendInfo } from "./sync-types";
 import type {
   Budget,
   Category,
@@ -28,6 +29,10 @@ export type Data = {
   budgets: Budget[];
   recurring: Recurring[];
   archives: MonthArchive[];
+  friends: FriendInfo[];
+  activity: Activity[];
+  everyday: Expense[];
+  friendByUser: Map<string, FriendInfo>;
   categoryById: Map<string, Category>;
   personById: Map<string, Person>;
   groupById: Map<string, Group>;
@@ -47,9 +52,12 @@ export function DataProvider({ children, fallback }: { children: ReactNode; fall
   const budgets = useLiveQuery(() => db.budgets.toArray());
   const recurring = useLiveQuery(() => db.recurring.toArray());
   const archives = useLiveQuery(() => db.monthArchives.toArray());
+  const friends = useLiveQuery(() => db.friends.toArray());
+  const activity = useLiveQuery(() => db.activity.orderBy("createdAt").reverse().limit(150).toArray());
 
   const value = useMemo<Data | null>(() => {
-    if (!expenses || !settlements || !people || !groups || !categories || !paymentIds || !budgets || !recurring || !archives) return null;
+    if (!expenses || !settlements || !people || !groups || !categories || !paymentIds || !budgets || !recurring || !archives || !friends || !activity) return null;
+    const separate = new Set(groups.filter((g) => g.separate).map((g) => g.id));
     return {
       expenses,
       settlements,
@@ -61,12 +69,16 @@ export function DataProvider({ children, fallback }: { children: ReactNode; fall
       budgets,
       recurring,
       archives: [...archives].sort((a, b) => b.id.localeCompare(a.id)),
+      friends,
+      activity,
+      everyday: separate.size ? expenses.filter((e) => !e.groupId || !separate.has(e.groupId)) : expenses,
+      friendByUser: new Map(friends.map((f) => [f.userId, f])),
       categoryById: new Map(categories.map((c) => [c.id, c])),
       personById: new Map(people.map((p) => [p.id, p])),
       groupById: new Map(groups.map((g) => [g.id, g])),
       balances: personBalances(expenses, settlements),
     };
-  }, [expenses, settlements, people, groups, categories, settings, paymentIds, budgets, recurring, archives]);
+  }, [expenses, settlements, people, groups, categories, settings, paymentIds, budgets, recurring, archives, friends, activity]);
 
   if (!value) return <>{fallback}</>;
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
