@@ -33,12 +33,13 @@ export function PaymentForm({ z, onClose, editId }: { z: number; onClose: () => 
   const [bankLabel, setBankLabel] = useState(existing?.bankLabel ?? "");
   const [blob, setBlob] = useState<Blob | undefined>(existing?.qrImageBlob);
   const [isDefault, setIsDefault] = useState(existing?.isDefault ?? paymentIds.length === 0);
+  const [shared, setShared] = useState(existing?.shared ?? true);
   const fileRef = useRef<HTMLInputElement>(null);
   const preview = useBlobUrl(blob);
   const upiError = upiId.trim() && !isValidUpi(upiId) ? "UPI IDs look like name@bank" : "";
   const canSave = Boolean(label.trim()) && (Boolean(upiId.trim()) || Boolean(blob)) && !upiError;
 
-  const draft: PaymentId = { id: existing?.id ?? "draft", label, upiId: upiId.trim(), bankLabel, qrImageBlob: blob, isDefault, sortOrder: existing?.sortOrder ?? paymentIds.length };
+  const draft: PaymentId = { id: existing?.id ?? "draft", label, upiId: upiId.trim(), bankLabel, qrImageBlob: blob, isDefault, shared, sortOrder: existing?.sortOrder ?? paymentIds.length };
 
   const save = async () => {
     const record: PaymentId = { ...draft, id: existing?.id ?? uid(), label: label.trim(), bankLabel: bankLabel.trim() };
@@ -107,6 +108,13 @@ export function PaymentForm({ z, onClose, editId }: { z: number; onClose: () => 
             }}
           />
         </div>
+        <label className="flex min-h-12 items-center justify-between rounded-2xl bg-surface-2 px-4">
+          <span>
+            <span className="block text-[15px]">Show to friends</span>
+            <span className="block text-[12px] text-muted">Friends on Pocket Ledger see this UPI ID and its QR</span>
+          </span>
+          <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" />
+        </label>
         <label className="flex min-h-12 items-center justify-between rounded-2xl bg-surface-2 px-4">
           <span className="text-[15px]">Default for reminders</span>
           <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" />

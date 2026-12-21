@@ -12,6 +12,10 @@ import { shareFile } from "@/lib/share";
 import { getTheme, setTheme, type Theme } from "@/lib/theme";
 import { toast } from "@/lib/toast";
 import { openOverlay, ui } from "@/lib/ui";
+import { account, setUser } from "@/lib/account";
+import { api } from "@/lib/api";
+import type { Me } from "@/lib/sync-types";
+import { AccountSection, NotificationSection } from "./AccountSettings";
 import { Sheet } from "./Sheet";
 import { Button, Segmented } from "./ui";
 
@@ -70,10 +74,16 @@ export function SettingsSheet({ z, onClose }: { z: number; onClose: () => void }
   return (
     <Sheet z={z} onClose={onClose} full title="Settings">
       <div className="px-4 pb-10">
+        <AccountSection />
+        <NotificationSection />
         <Section title="You">
           <div className="px-4 py-3">
-            <label className="mb-1 block text-[13px] text-muted">Your name, shown in UPI pay links</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => updateSettings({ myName: name.trim() || undefined })} placeholder="Your name" className={fieldClass} />
+            <label className="mb-1 block text-[13px] text-muted">Your name, shown to friends and in UPI pay links</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} onBlur={async () => {
+                await updateSettings({ myName: name.trim() || undefined });
+                const user = account.get().user;
+                if (user && name.trim() && name.trim() !== user.name) setUser(await api<Me>("/api/me", { method: "PATCH", body: { name: name.trim() } }).catch(() => user));
+              }} placeholder="Your name" className={fieldClass} />
           </div>
         </Section>
 

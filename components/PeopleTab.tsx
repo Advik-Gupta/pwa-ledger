@@ -1,8 +1,10 @@
 "use client";
 
 import { motion } from "motion/react";
-import { HandCoins, UserPlus, Users } from "lucide-react";
-import { useMemo } from "react";
+import { HandCoins, Search, UserPlus, Users } from "lucide-react";
+import { useEffect, useMemo } from "react";
+import { account } from "@/lib/account";
+import { refreshFriends } from "@/lib/sync";
 import { useData } from "@/lib/data";
 import { totals } from "@/lib/ledger";
 import { formatINR } from "@/lib/money";
@@ -18,7 +20,13 @@ export function balanceText(balance: number, name?: string): string {
 }
 
 export function PeopleTab() {
-  const { people, groups, balances, expenses, settlements } = useData();
+  const { people, groups, balances, expenses, settlements, friends } = useData();
+  const user = account.use((s) => s.user);
+  const requests = friends.filter((f) => f.status === "incoming");
+
+  useEffect(() => {
+    refreshFriends().catch(() => undefined);
+  }, []);
 
   const personRows = useMemo(
     () =>
@@ -46,6 +54,9 @@ export function PeopleTab() {
         title="People"
         right={
           <div className="flex gap-2">
+            <IconButton label="Find friends" onClick={() => openOverlay(user ? { kind: "friends" } : { kind: "account", mode: "signup" })}>
+              <Search size={20} />
+            </IconButton>
             <IconButton label="Record a loan" onClick={() => openOverlay({ kind: "loan" })}>
               <HandCoins size={20} />
             </IconButton>
@@ -55,6 +66,25 @@ export function PeopleTab() {
           </div>
         }
       />
+
+      {requests.length > 0 && (
+        <Card onClick={() => openOverlay({ kind: "friends" })} className="mt-2 flex items-center gap-3 bg-accent-soft">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-accent-fg">
+            <UserPlus size={18} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[15px] font-medium">{requests.length === 1 ? `${requests[0].name} wants to add you` : `${requests.length} friend requests`}</div>
+            <div className="text-[13px] text-muted">Tap to accept and start splitting</div>
+          </div>
+        </Card>
+      )}
+
+      {!user && people.length > 0 && (
+        <Card onClick={() => openOverlay({ kind: "account", mode: "signup" })} className="mt-2">
+          <div className="text-[15px] font-medium">Share with friends automatically</div>
+          <div className="text-[13px] text-muted">Create an account so expenses you add show up for them, with reminders and their UPI QR one tap away.</div>
+        </Card>
+      )}
 
       {(owedToMe > 0 || iOwe > 0) && (
         <div className="mt-2 grid grid-cols-2 gap-3">
@@ -97,7 +127,10 @@ export function PeopleTab() {
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-2 text-[22px]">{group.emoji}</span>
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[16px] font-medium">{group.name}</div>
-                <div className="text-[13px] text-muted">{group.memberIds.length + 1} people</div>
+                <div className="text-[13px] text-muted">
+                  {group.kind === "trip" ? "Trip · " : ""}
+                  {group.memberIds.length + 1} people
+                </div>
               </div>
               <div className="text-right">
                 <Money paise={Math.abs(net)} tone={net > 0 ? "pos" : net < 0 ? "neg" : "muted"} className="text-[15px] font-medium" />
@@ -134,7 +167,10 @@ export function PeopleTab() {
             >
               <Avatar name={person.name} color={person.color} size={44} />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[16px] font-medium">{person.name}</div>
+                <div className="flex items-center gap-1.5 truncate text-[16px] font-medium">
+                  {person.name}
+                  {person.userId && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-label="On Pocket Ledger" />}
+                </div>
                 <div className={balance > 0 ? "text-[13px] text-pos" : balance < 0 ? "text-[13px] text-neg" : "text-[13px] text-muted"}>{balanceText(balance)}</div>
               </div>
               <Money paise={Math.abs(balance)} tone={balance > 0 ? "pos" : balance < 0 ? "neg" : "muted"} className="text-[16px] font-medium" />

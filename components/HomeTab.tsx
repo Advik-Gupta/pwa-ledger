@@ -1,7 +1,8 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowDownLeft, ArrowUpRight, Plus, Receipt, ScanLine, Search, Settings } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Bell, Plus, Receipt, ScanLine, Search, Settings } from "lucide-react";
+import { account } from "@/lib/account";
 import { useEffect, useMemo, useState } from "react";
 import { useData } from "@/lib/data";
 import { addDays, dayLabel, periodDays, periodLabel, shiftPeriod, todayISO } from "@/lib/dates";
@@ -23,7 +24,10 @@ export function HomeTab() {
   useEffect(() => {
     revealed = true;
   }, []);
-  const { everyday: expenses, settings, categoryById, balances } = useData();
+  const { everyday: expenses, expenses: allExpenses, settings, categoryById, balances, activity } = useData();
+  const signedIn = account.use((s) => Boolean(s.user));
+  const [seenAt, setSeenAt] = useState(() => Number(localStorage.getItem("activity-seen") ?? 0));
+  const unread = activity.filter((a) => a.createdAt > seenAt).length;
   const startDay = settings.monthStartDay;
   const today = todayISO();
   const { month, isCurrent } = useMonth();
@@ -54,6 +58,24 @@ export function HomeTab() {
       <header className="flex items-center gap-1 pb-1 pt-4">
         <MonthSwitcher />
         <div className="flex-1" />
+        {signedIn && (
+          <span className="relative mr-2">
+            <IconButton
+              label={unread ? `Activity, ${unread} new` : "Activity"}
+              onClick={() => {
+                setSeenAt(Date.now());
+                openOverlay({ kind: "activity" });
+              }}
+            >
+              <Bell size={20} />
+            </IconButton>
+            {unread > 0 && (
+              <span className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-neg px-1 text-[11px] font-semibold text-white tabular">
+                {unread > 9 ? "9+" : unread}
+              </span>
+            )}
+          </span>
+        )}
         <IconButton label="Search" onClick={() => openOverlay({ kind: "search" })}>
           <Search size={20} />
         </IconButton>
@@ -112,7 +134,7 @@ export function HomeTab() {
         </Chip>
       </div>
 
-      {expenses.length === 0 ? (
+      {allExpenses.length === 0 ? (
         <Empty
           icon={<Receipt size={24} />}
           title="Add your first expense"
@@ -124,7 +146,11 @@ export function HomeTab() {
           }
         />
       ) : grouped.length === 0 ? (
-        <Empty icon={<Receipt size={24} />} title={`Nothing in ${periodLabel(month)}`} text="Expenses you add for this month show up here." />
+        <Empty
+          icon={<Receipt size={24} />}
+          title={`Nothing in ${periodLabel(month)}`}
+          text={allExpenses.length > expenses.length ? "Trip expenses are kept in their trip. Everyday spending shows up here." : "Expenses you add for this month show up here."}
+        />
       ) : (
         <div className="pt-2">
           {grouped.map(([day, list], gi) => (

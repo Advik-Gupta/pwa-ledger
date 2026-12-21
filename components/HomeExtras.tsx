@@ -8,6 +8,7 @@ import { useData } from "@/lib/data";
 import { daysBetween, monthName, periodKeyFor, toISO, todayISO } from "@/lib/dates";
 import { formatINR } from "@/lib/money";
 import { shareFile } from "@/lib/share";
+import { myShare } from "@/lib/ledger";
 import { byCategory } from "@/lib/stats";
 import type { Expense } from "@/lib/types";
 import { openOverlay } from "@/lib/ui";
@@ -30,6 +31,25 @@ function Prompt({ icon, title, sub, onClick, onDismiss }: { icon: React.ReactNod
         </button>
       )}
     </div>
+  );
+}
+
+function TripBanner() {
+  const { settings, groupById, expenses } = useData();
+  const trip = settings.activeTripId ? groupById.get(settings.activeTripId) : undefined;
+  const totals = useMemo(() => {
+    if (!trip) return null;
+    const list = expenses.filter((e) => e.groupId === trip.id);
+    return { all: list.reduce((s, e) => s + e.amountPaise, 0), mine: list.reduce((s, e) => s + myShare(e), 0) };
+  }, [expenses, trip]);
+  if (!trip || trip.archived || !totals) return null;
+  return (
+    <Prompt
+      icon={<span className="text-[18px]">{trip.emoji}</span>}
+      title={`${trip.name} · trip mode`}
+      sub={`${formatINR(totals.all)} spent on the trip · your share ${formatINR(totals.mine)}`}
+      onClick={() => openOverlay({ kind: "group", id: trip.id })}
+    />
   );
 }
 
@@ -77,6 +97,7 @@ function MonthPrompts({ month }: { month: string }) {
 export function HomeExtras({ month, monthExpenses, total }: { month: string; monthExpenses: Expense[]; total: number }) {
   return (
     <>
+      <TripBanner />
       <MonthPrompts month={month} />
       <BudgetCard monthExpenses={monthExpenses} total={total} />
     </>

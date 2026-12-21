@@ -58,6 +58,7 @@ export function ExpenseSheet({ entryKey, id, z, onClose }: { entryKey: string; i
             {category?.name} · {dayLabel(expense.date)}
             {group ? ` · ${group.emoji} ${group.name}` : ""}
           </p>
+          {expense.addedBy && expense.addedBy !== ME && <p className="text-[13px] text-muted">Added by {nameOf(expense.addedBy)}</p>}
           <Money paise={expense.amountPaise} className="mt-4 text-[44px] font-semibold leading-none tracking-tight" />
           {expense.splitType !== "none" && (
             <p className="mt-2 text-[15px] text-muted tabular">

@@ -35,6 +35,8 @@ export function AddSheet({ entryKey, z, onClose, editId, preset }: Props) {
 
   const [ordered] = useState(() => categoryUsage(expenses, categories, settings.lastCategoryId));
   const presetGroup = preset?.groupId ? groupById.get(preset.groupId) : undefined;
+  const activeTrip = settings.activeTripId ? groupById.get(settings.activeTripId) : undefined;
+  const tripDefault = !editing && !preset?.groupId && activeTrip && !activeTrip.archived ? activeTrip : undefined;
 
   const [expr, setExpr] = useState(editing ? fromPaise(editing.amountPaise) : fromPaise(preset?.amountPaise ?? 0));
   const [categoryId, setCategoryId] = useState(editing?.categoryId ?? preset?.categoryId ?? settings.lastCategoryId ?? settings.defaultCategoryId ?? "food");
@@ -57,7 +59,7 @@ export function AddSheet({ entryKey, z, onClose, editId, preset }: Props) {
   const [date, setDate] = useState(editing?.date ?? todayISO());
   const [note, setNote] = useState(editing?.note ?? "");
   const [showNote, setShowNote] = useState(Boolean(editing?.note));
-  const [groupId, setGroupId] = useState<string | undefined>(editing?.groupId ?? preset?.groupId);
+  const [groupId, setGroupId] = useState<string | undefined>(editing?.groupId ?? preset?.groupId ?? tripDefault?.id);
   const [typing, setTyping] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -119,7 +121,7 @@ export function AddSheet({ entryKey, z, onClose, editId, preset }: Props) {
       splitType: splitting ? (locked ? "itemized" : splitType) : "none",
       splits: splitResult.splits,
       splitInput: splitting && !locked && splitType !== "equal" ? splitInput : undefined,
-      groupId: splitting ? groupId : undefined,
+      groupId: splitting || (groupId && groupById.get(groupId)?.kind === "trip") ? groupId : undefined,
       receiptImageId: editing?.receiptImageId,
       items: editing?.items,
       chargesEqual: editing?.chargesEqual,
@@ -233,6 +235,17 @@ export function AddSheet({ entryKey, z, onClose, editId, preset }: Props) {
           ))}
         </div>
 
+        {!splitting && groupId && groupById.get(groupId)?.kind === "trip" && (
+          <div className="mt-3 flex items-center gap-2 rounded-full bg-accent-soft py-1 pl-4 pr-1 text-[14px]">
+            <span className="min-w-0 flex-1 truncate">
+              Part of {groupById.get(groupId)?.emoji} {groupById.get(groupId)?.name}
+            </span>
+            <button type="button" onClick={() => setGroupId(undefined)} className="h-8 rounded-full bg-surface px-3 text-[13px] font-medium">
+              Not this trip
+            </button>
+          </div>
+        )}
+
         {!isIncome && !locked && (
           <div className="mt-4">
             <Segmented
@@ -241,6 +254,8 @@ export function AddSheet({ entryKey, z, onClose, editId, preset }: Props) {
               onChange={(v) => {
                 setMode(v);
                 setModeTouched(true);
+                const g = groupId ? groupById.get(groupId) : undefined;
+                if (v === "split" && g && participants.length <= 1) setParticipants([ME, ...g.memberIds]);
               }}
               options={[
                 { value: "me", label: "Just me" },

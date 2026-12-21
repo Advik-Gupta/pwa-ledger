@@ -1,6 +1,8 @@
 "use client";
 
-import { ArrowRight, Download, Pencil, Plus, Share2 } from "lucide-react";
+import { ArrowRight, Download, Pencil, Plane, Plus, Share2 } from "lucide-react";
+import { updateSettings } from "@/lib/db";
+import { daysBetween, shortDate as short } from "@/lib/dates";
 import { useMemo, useState } from "react";
 import { renderCard } from "@/lib/card";
 import { csvBlob } from "@/lib/csv";
@@ -18,10 +20,10 @@ import { Sheet } from "./Sheet";
 import { Button, cx, IconButton, Money, Segmented } from "./ui";
 
 export function GroupSheet({ id, z, onClose }: { entryKey: string; id: string; z: number; onClose: () => void }) {
-  const { groupById, expenses, settlements, paymentIds } = useData();
+  const { groupById, expenses, settlements, paymentIds, settings, categoryById } = useData();
   const nameOf = usePersonName();
   const group = groupById.get(id);
-  const [view, setView] = useState<"expenses" | "balances">("expenses");
+  const [view, setView] = useState<"expenses" | "balances" | "summary">("expenses");
   const data = useMemo(() => groupBalances(id, expenses, settlements), [id, expenses, settlements]);
   const transfers = useMemo(() => simplifyDebts(data.nets), [data.nets]);
 
@@ -39,6 +41,19 @@ export function GroupSheet({ id, z, onClose }: { entryKey: string; id: string; z
   const myNet = data.nets.get(ME) ?? 0;
   const sorted = [...data.expenses].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
   const upi = defaultPaymentId(paymentIds)?.upiId;
+  const isTrip = group.kind === "trip";
+  const tripOn = settings.activeTripId === group.id;
+  const dates = sorted.map((e) => e.date);
+  const firstDay = group.startDate ?? dates[dates.length - 1];
+  const lastDay = group.endDate ?? dates[0];
+  const days = firstDay && lastDay ? Math.max(1, daysBetween(firstDay, lastDay) + 1) : 0;
+  const byCategory = [...data.expenses.reduce((m, e) => m.set(e.categoryId, (m.get(e.categoryId) ?? 0) + e.amountPaise), new Map<string, number>())].sort((a, b) => b[1] - a[1]);
+  const paidBy = new Map<string, number>();
+  const shareOf = new Map<string, number>();
+  for (const e of data.expenses) {
+    paidBy.set(e.paidBy, (paidBy.get(e.paidBy) ?? 0) + e.amountPaise);
+    for (const sp of e.splits) shareOf.set(sp.personId, (shareOf.get(sp.personId) ?? 0) + sp.sharePaise);
+  }
 
   const summaryText = () =>
     [
@@ -118,11 +133,76 @@ export function GroupSheet({ id, z, onClose }: { entryKey: string; id: string; z
             options={[
               { value: "expenses", label: "Expenses" },
               { value: "balances", label: "Balances" },
+              { value: "summary", label: "Summary" },
             ]}
           />
         </div>
 
-        {view === "expenses" ? (
+        {isTrip && (
+          <button
+            type="button"
+            onClick={() => updateSettings({ activeTripId: tripOn ? undefined : group.id })}
+            className={cx("mt-3 flex w-full items-center gap-3 rounded-[20px] px-4 py-3 text-left", tripOn ? "bg-accent-soft" : "bg-surface-2")}
+          >
+            <Plane size={18} className={tripOn ? "text-accent" : "text-muted"} />
+            <span className="flex-1 text-[14px]">{tripOn ? "Trip mode is on. New expenses land here." : "Turn on trip mode while you travel"}</span>
+            <span className="text-[14px] font-medium text-accent">{tripOn ? "Turn off" : "Turn on"}</span>
+          </button>
+        )}
+
+        {view === "summary" ? (
+          <div className="mt-4 space-y-5">
+            <div className="grid grid-cols-3 gap-2">
+              <Stat label="Per day" paise={days ? Math.round(total / days) : 0} />
+              <Stat label="Per person" paise={Math.round(total / members.length)} />
+              <Stat label="Biggest" paise={data.expenses.reduce((m, e) => Math.max(m, e.amountPaise), 0)} />
+            </div>
+            {firstDay && (
+              <p className="-mt-3 px-1 text-[13px] text-muted">
+                {short(firstDay)}
+                {lastDay && lastDay !== firstDay ? ` to ${short(lastDay)}` : ""} · {days} {days === 1 ? "day" : "days"} · {data.expenses.length} {data.expenses.length === 1 ? "expense" : "expenses"}
+                {group.separate ? " · kept out of your monthly spending" : ""}
+              </p>
+            )}
+            <div>
+              <h3 className="px-1 pb-2 text-[13px] font-medium uppercase tracking-wide text-muted">Where it went</h3>
+              <div className="space-y-2.5 rounded-[20px] bg-surface-2 p-4">
+                {byCategory.length === 0 && <p className="text-center text-[14px] text-muted">Nothing yet</p>}
+                {byCategory.map(([cid, paise]) => {
+                  const c = categoryById.get(cid);
+                  return (
+                    <div key={cid}>
+                      <div className="flex justify-between text-[14px]">
+                        <span>
+                          {c?.emoji} {c?.name ?? "Other"}
+                        </span>
+                        <Money paise={paise} className="font-medium" />
+                      </div>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
+                        <div className="h-full rounded-full" style={{ width: `${total ? (paise / total) * 100 : 0}%`, background: c?.color ?? "var(--accent)" }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div>
+              <h3 className="px-1 pb-2 text-[13px] font-medium uppercase tracking-wide text-muted">Who paid</h3>
+              <div className="rounded-[20px] bg-surface-2">
+                {members.map((m) => (
+                  <div key={m} className="flex items-center gap-3 px-4 py-3">
+                    <PersonAvatar id={m} size={34} />
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{nameOf(m)}</span>
+                    <div className="text-right text-[13px] tabular">
+                      <div>paid {formatINR(paidBy.get(m) ?? 0)}</div>
+                      <div className="text-muted">share {formatINR(shareOf.get(m) ?? 0)}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : view === "expenses" ? (
           sorted.length === 0 ? (
             <p className="mt-6 text-center text-[15px] text-muted">No group expenses yet.</p>
           ) : (
